@@ -1310,8 +1310,41 @@
         state.venueDisplayLabel = 'UNSCOPED';
       }
       populateVenueSelectors();
-      return state.activeVenueUuid;
+if (!isValidUuid(state.activeVenueUuid) && state.venuesCatalog.length > 0) {
+      const firstVenue = state.venuesCatalog[0];
+      state.activeVenueUuid = firstVenue.id;
+      state.venueId = firstVenue.id;
+      state.venueSlug = firstVenue.slug || firstVenue.id;
+      state.venueDisplayLabel = firstVenue.name || firstVenue.id.slice(0, 8);
+      try {
+        localStorage.setItem('rehg_bar_venue_uuid', firstVenue.id);
+        localStorage.setItem('rehg_bar_venue_id', state.venueSlug);
+      } catch (_e) {}
+      populateVenueSelectors();
     }
+    if (!isValidUuid(state.activeVenueUuid)) {
+      for (const tbl of ['orders', 'liquor_inventory', 'menu_items']) {
+        try {
+          const probe = await state.sb.from(tbl).select('venue_id').limit(25);
+          const found = (probe.data || []).map((r) => r && r.venue_id).find((v) => isValidUuid(v));
+          if (found) {
+            const cleanUuid = String(found).toLowerCase();
+            state.activeVenueUuid = cleanUuid;
+            state.venueId = cleanUuid;
+            state.venueSlug = cleanUuid;
+            state.venueDisplayLabel = cleanUuid.slice(0, 8);
+            try {
+              localStorage.setItem('rehg_bar_venue_uuid', cleanUuid);
+              localStorage.setItem('rehg_bar_venue_id', cleanUuid);
+            } catch (_e) {}
+            populateVenueSelectors();
+            break;
+          }
+        } catch (_e) {}
+      }
+    }
+    return state.activeVenueUuid;
+      }
 
     // =========================================================================
     // ZERO-400 RESILIENT SUPABASE READ / WRITE WRAPPERS
