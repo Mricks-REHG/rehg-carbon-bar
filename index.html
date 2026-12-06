@@ -468,6 +468,20 @@
                   <option value="ENERGY_WATER">Red Bull / Water / Non-Alc</option>
                 </select>
               </div>
+          <div>
+            <label class="block text-[10px] uppercase text-slate-400 font-bold mb-1">Sub-Category (Cocktail / Drink / Custom)</label>
+            <input id="sku-sub-category" list="sku-subcat-suggestions" type="text" placeholder="e.g. Signature Cocktail, Mocktail, IPA, Pinot" class="w-full carbon-input rounded-lg px-3 py-2 text-xs" />
+            <datalist id="sku-subcat-suggestions">
+              <option value="Signature Cocktail"></option>
+              <option value="Classic Cocktail"></option>
+              <option value="Craft Beer / IPA"></option>
+              <option value="Lager / Pilsner"></option>
+              <option value="Red Wine"></option>
+              <option value="White Wine"></option>
+              <option value="Sparkling / Champagne"></option>
+              <option value="Mocktail / Zero-Proof"></option>
+            </datalist>
+          </div>
               <div>
                 <label class="block text-[10px] uppercase text-slate-400 font-bold mb-1">Storage Zone</label>
                 <select id="sku-storage-zone" class="w-full carbon-input rounded-lg px-3 py-2 text-xs">
@@ -2383,6 +2397,7 @@ function editLiquorSku(key) {
   setVal('sku-vip-price', sku.vip_bottle_price != null ? sku.vip_bottle_price : 0);
   setVal('sku-category-bucket', sku.category_bucket || 'WELL_SPIRITS');
   setVal('sku-spirit-family', sku.spirit_family || 'LIQUOR');
+  setVal('sku-sub-category', sku.sub_category || sku.spirit_family || '');
   setVal('sku-storage-zone', sku.storage_zone || 'MAIN_BAR');
   setVal('sku-vendor-name', sku.vendor_name || '');
   if (typeof renderSkuMathPreview === 'function') renderSkuMathPreview();
@@ -2432,6 +2447,7 @@ async function saveLiquorSku(btnEl) {
       const vipPrice = Math.max(0, Number(document.getElementById('sku-vip-price').value) || 0);
       const bucket = document.getElementById('sku-category-bucket').value;
       const family = document.getElementById('sku-spirit-family').value;
+      const subCategory = String((document.getElementById('sku-sub-category') && document.getElementById('sku-sub-category').value) || '').trim() || family;
       const zone = document.getElementById('sku-storage-zone').value;
       const vendor = String(document.getElementById('sku-vendor-name').value || '').trim();
 
@@ -2445,6 +2461,7 @@ async function saveLiquorSku(btnEl) {
         brand_name: brand,
         category_bucket: bucket,
         spirit_family: family,
+        sub_category: subCategory,
         storage_zone: zone,
         container_type: cType,
         container_oz: spec.oz,
@@ -2850,7 +2867,7 @@ async function saveLiquorSku(btnEl) {
           const okMargin = isNonRev || ((barPrice === 0 || barPct <= barTarget) && (vipPrice === 0 || vipPct <= vipTarget));
 
           return '<tr class="hover:bg-obsidian/60">' +
-            '<td class="py-2 px-2.5 font-sans"><div class="font-bold text-white">' + esc(s.brand_name) + '</div><div class="text-[10px] text-slate-400">' + esc(ZONE_LABELS[s.storage_zone] || s.storage_zone || 'Main Well') + '</div></td>' +
+            '<td class="py-2 px-2.5 font-sans"><div class="font-bold text-white">' + esc(s.brand_name) + '</div><div class="text-[10px] text-slate-400">' + esc(ZONE_LABELS[s.storage_zone] || s.storage_zone || 'Main Well') + (s.sub_category ? ' · ' + esc(s.sub_category) : '') + '</div></td>' +
             '<td class="py-2 px-2.5 text-slate-300">' + esc(s.container_type || '750ML') + ' (' + netOz.toFixed(1) + 'oz)</td>' +
             '<td class="py-2 px-2.5 text-right text-white">' + money(unitCost) + '</td>' +
             '<td class="py-2 px-2.5 text-right text-slate-200">' + (barPrice > 0 ? money(barPrice) + ' (' + pct(barPct) + ')' : '--') + '</td>' +
