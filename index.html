@@ -647,7 +647,12 @@
               <h3 class="text-sm font-extrabold text-white uppercase tracking-wider">Active Dual-Price Beverage SKU Catalog</h3>
               <p class="text-xs text-slate-400">Live target prices recalculate automatically whenever Owner adjusts Bar / VIP Guardrail %</p>
             </div>
+            <div class="flex items-center gap-2">
+            <select id="catalog-subcat-filter" onchange="renderTab2()" class="carbon-input rounded-lg px-2.5 py-1.5 text-xs">
+              <option value="">All Sub-Categories</option>
+            </select>
             <input id="catalog-search-input" type="text" oninput="renderTab2()" placeholder="Filter brand / zone..." class="carbon-input rounded-lg px-3 py-1.5 text-xs w-52" />
+          </div>
           </div>
           <div class="overflow-x-auto flex-1 max-h-[460px]">
             <table class="w-full text-left border-collapse text-xs">
@@ -2839,12 +2844,26 @@ async function saveLiquorSku(btnEl) {
       }
 
       // Render Dual-Price Catalog Table
+      const subcatSelect = document.getElementById('catalog-subcat-filter');
+      const activeSubcat = subcatSelect ? String(subcatSelect.value || '') : '';
+      if (subcatSelect) {
+        const subcats = Array.from(new Set(
+          (state.liquorInventory || []).map(function (r) {
+            return String((r && r.sub_category) || '').trim();
+          }).filter(Boolean)
+        )).sort();
+        subcatSelect.innerHTML = '<option value="">All Sub-Categories</option>' + subcats.map(function (sc) {
+          const sel = sc === activeSubcat ? ' selected' : '';
+          return '<option value="' + esc(sc) + '"' + sel + '>' + esc(sc) + '</option>';
+        }).join('');
+      }
       const searchQ = String((document.getElementById('catalog-search-input') && document.getElementById('catalog-search-input').value) || '').toLowerCase();
       const catTbody = document.getElementById('sku-catalog-tbody');
       const barTarget = Number(state.guardrails.bar_pour_target_pct) || REHG_REC_BAR_TARGET;
       const vipTarget = Number(state.guardrails.vip_bottle_target_pct) || REHG_REC_VIP_TARGET;
 
       const filteredSkus = state.liquorInventory.filter(function (s) {
+        if (activeSubcat && String(s.sub_category || '').trim() !== activeSubcat) return false;
         if (!searchQ) return true;
         return String(s.brand_name || '').toLowerCase().indexOf(searchQ) !== -1 ||
           String(s.storage_zone || '').toLowerCase().indexOf(searchQ) !== -1 ||
