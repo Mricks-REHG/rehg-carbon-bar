@@ -1978,9 +1978,30 @@ if (!isValidUuid(state.activeVenueUuid) && state.venuesCatalog.length > 0) {
           vipCogs += rec.cogs;
         } else if (!b.isNonRev) {
           barPourSales += rec.sales;
-          barPourCogs += rec.cogs;
+          }
+        });
+        if (vipSales === 0) {
+          const invCost = {};
+          (state.liquorInventory || []).forEach(function (sku) {
+            if (!sku) return;
+            const k = String(sku.name || sku.item_name || sku.brand || '').trim().toUpperCase();
+            const c = Number(sku.unit_cost || sku.bottle_cost || sku.cost || 0);
+            if (k && c > 0 && !invCost[k]) invCost[k] = c;
+          });
+          (state.orders || []).forEach(function (ord) {
+            const items = Array.isArray(ord && ord.order_items) ? ord.order_items : [];
+            items.forEach(function (oi) {
+              if (!oi) return;
+              const nm = String(oi.item_name || oi.name || '').trim();
+              if (!Boolean(oi.is_vip_bottle || oi.is_vip || oi.vip_bottle || /VIP|BOTTLE SERVICE|BTL/i.test(nm))) return;
+              const q = Number(oi.quantity || oi.qty || 1);
+              const up = Number(oi.unit_price != null ? oi.unit_price : (oi.price != null ? oi.price : 0)) || 0;
+              const uc = Number(oi.unit_cost != null ? oi.unit_cost : (oi.cost != null ? oi.cost : (invCost[nm.toUpperCase()] || 0))) || 0;
+              vipSales += up * q;
+              vipCogs += uc * q;
+            });
+          });
         }
-      });
 
       // Prep / Citrus Garnish Cost in period
       let garnishPrepCost = 0;
