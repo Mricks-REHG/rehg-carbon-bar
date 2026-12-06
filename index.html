@@ -2361,7 +2361,58 @@ if (!isValidUuid(state.activeVenueUuid) && state.venuesCatalog.length > 0) {
           (vipPrice > 0 ? '(Proposed: ' + pct(actualVipPct) + ')' : '') + '</div>';
     }
 
-    async function saveLiquorSku(btnEl) {
+    
+function editLiquorSku(key) {
+  const sku = (state.liquorInventory || []).find(function (r) {
+    return String(r.id || '') === String(key) || String(r.sku_code || '') === String(key) || String(r.brand_name || '') === String(key);
+  });
+  if (!sku) return;
+  if (typeof switchTab === 'function') switchTab('tab-2');
+  const setVal = function (id, val) {
+    const el = document.getElementById(id);
+    if (el && val !== undefined && val !== null) el.value = String(val);
+  };
+  setVal('sku-brand-name', sku.brand_name || '');
+  setVal('sku-code-input', sku.sku_code || '');
+  setVal('sku-container-type', sku.container_type || '750ML');
+  setVal('sku-unit-cost', sku.unit_cost != null ? sku.unit_cost : '');
+  setVal('sku-max-units-case', sku.units_per_case != null ? sku.units_per_case : 12);
+  setVal('sku-par-units', sku.par_units != null ? sku.par_units : 0);
+  setVal('sku-pour-oz', sku.standard_pour_oz != null ? sku.standard_pour_oz : 1.5);
+  setVal('sku-bar-price', sku.standard_pour_price != null ? sku.standard_pour_price : 0);
+  setVal('sku-vip-price', sku.vip_bottle_price != null ? sku.vip_bottle_price : 0);
+  setVal('sku-category-bucket', sku.category_bucket || 'WELL_SPIRITS');
+  setVal('sku-spirit-family', sku.spirit_family || 'LIQUOR');
+  setVal('sku-storage-zone', sku.storage_zone || 'MAIN_BAR');
+  setVal('sku-vendor-name', sku.vendor_name || '');
+  if (typeof renderSkuMathPreview === 'function') renderSkuMathPreview();
+  const formEl = document.getElementById('sku-brand-name');
+  if (formEl) formEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (typeof notify === 'function') notify('Loaded ' + (sku.brand_name || 'SKU') + ' for editing', 'info');
+}
+
+async function deleteLiquorSku(key, btnEl) {
+  const idx = (state.liquorInventory || []).findIndex(function (r) {
+    return String(r.id || '') === String(key) || String(r.sku_code || '') === String(key) || String(r.brand_name || '') === String(key);
+  });
+  if (idx === -1) return;
+  const sku = state.liquorInventory[idx];
+  const label = sku.brand_name || sku.sku_code || 'this SKU';
+  if (!window.confirm('Delete "' + label + '" from liquor inventory?')) return;
+  if (typeof markLocalInventoryWrite === 'function') markLocalInventoryWrite();
+  state.liquorInventory.splice(idx, 1);
+  if (typeof sbClient !== 'undefined' && sbClient && sku.id && !String(sku.id).startsWith('local-') && !String(sku.id).startsWith('bulk-')) {
+    try {
+      await sbClient.from('liquor_inventory').delete().eq('id', sku.id);
+    } catch (err) {
+      console.warn('Supabase delete fallback:', err);
+    }
+  }
+  if (typeof renderAll === 'function') renderAll();
+  if (typeof notify === 'function') notify('Deleted ' + label, 'success');
+}
+
+async function saveLiquorSku(btnEl) {
       return withAsyncLock('save-sku', btnEl, '⏳ Saving SKU...', async function () {
       markLocalInventoryWrite();
       const brand = String(document.getElementById('sku-brand-name').value || '').trim();
