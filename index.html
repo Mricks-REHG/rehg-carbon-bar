@@ -2015,6 +2015,25 @@ if (!isValidUuid(state.activeVenueUuid) && state.venuesCatalog.length > 0) {
         barLaborHours += Number(sh.hours) || 0;
         barLaborCost += Number(sh.wage) || 0;
       });
+    (state.timeclockShifts || []).forEach(function(sh) {
+      if (!sh) return;
+      const roleStr = String(sh.role || sh.job_role || sh.position || '').toUpperCase();
+      if (roleStr && !roleStr.includes('BAR') && !roleStr.includes('BARTENDER') && !roleStr.includes('BARBACK') && !roleStr.includes('VIP') && !roleStr.includes('SERVER')) {
+        return;
+      }
+      let hrs = Number(sh.hours || sh.total_hours || 0);
+      if (!hrs && sh.clock_in) {
+        const startMs = Date.parse(sh.clock_in);
+        const endMs = sh.clock_out ? Date.parse(sh.clock_out) : Date.now();
+        if (!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs > startMs) {
+          hrs = (endMs - startMs) / 3600000;
+        }
+      }
+      const rate = Number(sh.hourly_rate || sh.rate || sh.wage_rate || 0);
+      const explicitWage = Number(sh.wage || sh.labor_cost || 0);
+      barLaborHours += Math.max(0, hrs);
+      barLaborCost += explicitWage > 0 ? explicitWage : Math.max(0, hrs) * Math.max(0, rate);
+    });
 
       // Active On-Hand Inventory Asset ($)
       let activeInventoryAsset = 0;
