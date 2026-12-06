@@ -652,6 +652,7 @@
               <option value="">All Sub-Categories</option>
             </select>
             <input id="catalog-search-input" type="text" oninput="renderTab2()" placeholder="Filter brand / zone..." class="carbon-input rounded-lg px-3 py-1.5 text-xs w-52" />
+            <button id="catalog-filter-reset" type="button" onclick="var f=document.getElementById('catalog-subcat-filter');var q=document.getElementById('catalog-search-input');if(f)f.value='';if(q)q.value='';renderTab2();" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-titanium">Clear</button>
           </div>
           </div>
           <div class="overflow-x-auto flex-1 max-h-[460px]">
