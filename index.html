@@ -2847,7 +2847,9 @@ async function saveLiquorSku(btnEl) {
       const filteredSkus = state.liquorInventory.filter(function (s) {
         if (!searchQ) return true;
         return String(s.brand_name || '').toLowerCase().indexOf(searchQ) !== -1 ||
-          String(s.storage_zone || '').toLowerCase().indexOf(searchQ) !== -1;
+          String(s.storage_zone || '').toLowerCase().indexOf(searchQ) !== -1 ||
+               String(s.sub_category || '').toLowerCase().indexOf(searchQ) !== -1 ||
+               String(s.spirit_family || '').toLowerCase().indexOf(searchQ) !== -1;
       });
 
       if (filteredSkus.length === 0) {
